@@ -68,22 +68,9 @@ metadata:
   namespace: ai-lecture
 type: Opaque
 stringData:
-  DATABASE_URL: "postgresql://${DB_USERNAME}:${DB_PASSWORD}@postgres.ai-lecture.svc.cluster.local:5432/${DB_DATABASE}"
+  DATABASE_URL: "postgresql://${DB_USERNAME}:${DB_PASSWORD}@shared-postgres.shared-postgres.svc.cluster.local:5432/${DB_DATABASE}"
   API_PORT: "3000"
   CORS_ORIGIN: "http://${SERVER_IP}:30093"
-EOF
-
-                    cat > ai-lecture-postgres-secret.yaml <<EOF
-apiVersion: v1
-kind: Secret
-metadata:
-  name: ai-lecture-postgres
-  namespace: ai-lecture
-type: Opaque
-stringData:
-  POSTGRES_USER: "${DB_USERNAME}"
-  POSTGRES_PASSWORD: "${DB_PASSWORD}"
-  POSTGRES_DB: "${DB_DATABASE}"
 EOF
 
                     cat > dockerhub-credentials.yaml <<EOF
@@ -103,7 +90,7 @@ EOF
                       excludes: '**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,*.log',
                       name: 'source',
                       useDefaultExcludes: true
-                stash includes: 'ai-lecture-api-secrets.yaml,ai-lecture-postgres-secret.yaml,dockerhub-credentials.yaml',
+                stash includes: 'ai-lecture-api-secrets.yaml,dockerhub-credentials.yaml',
                       name: 'secrets'
             }
         }
@@ -118,18 +105,8 @@ EOF
                         kubectl apply -f k8s/namespace.yaml
                         kubectl apply -f k8s/configmap.yaml
                         kubectl apply -f ai-lecture-api-secrets.yaml
-                        kubectl apply -f ai-lecture-postgres-secret.yaml
                         kubectl apply -f dockerhub-credentials.yaml
-                        rm -f ai-lecture-api-secrets.yaml ai-lecture-postgres-secret.yaml dockerhub-credentials.yaml
-
-                        if ! kubectl get statefulset postgres -n ${NAMESPACE} > /dev/null 2>&1; then
-                            echo "PostgreSQL not found, deploying..."
-                            kubectl apply -f k8s/postgres.yaml
-                        else
-                            echo "PostgreSQL already exists, skipping"
-                        fi
-
-                        kubectl wait --for=condition=ready pod -l app=postgres -n ${NAMESPACE} --timeout=5m
+                        rm -f ai-lecture-api-secrets.yaml dockerhub-credentials.yaml
                     """
                 }
             }
