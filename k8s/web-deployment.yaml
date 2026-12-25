@@ -33,8 +33,8 @@ spec:
               value: "http://ai-lecture-api.ai-lecture.svc.cluster.local:80"
           resources:
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
             limits:
               cpu: 500m
               memory: 512Mi
